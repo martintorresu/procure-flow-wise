@@ -13,12 +13,14 @@ import { usePlatformAdmin } from "@/hooks/usePlatformAdmin";
 import { ProcuremMark, ProcuremLockup } from "@/components/ProcuremMark";
 import { NotificationBell } from "@/components/NotificationBell";
 import { TENANTS } from "@/config/tenants";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 
 interface NavItem {
   to: string;
   icon: LucideIcon;
   label: string;
+  description: string;
 }
 
 interface NavSection {
@@ -30,18 +32,18 @@ const navSections: NavSection[] = [
   {
     label: "GESTIÓN",
     items: [
-      { to: "/", icon: LayoutDashboard, label: "Panel de Control" },
-      { to: "/alerts", icon: Bell, label: "Alertas" },
-      { to: "/commitments", icon: MessagesSquare, label: "Compromisos" },
-      { to: "/minuta", icon: Mic, label: "Minuta Activa" },
+      { to: "/", icon: LayoutDashboard, label: "Panel de Control", description: "Resumen de la obra: procesos activos por proyecto, avance de etapas y alertas pendientes." },
+      { to: "/alerts", icon: Bell, label: "Alertas", description: "Avisos de etapas atrasadas o estancadas, compromisos vencidos y contingencias abiertas." },
+      { to: "/commitments", icon: MessagesSquare, label: "Compromisos", description: "Acuerdos de las reuniones, con responsable y fecha, vinculados a su proceso y etapa." },
+      { to: "/minuta", icon: Mic, label: "Minuta Activa", description: "Registra una reunión por dictado o transcripción; la IA extrae los compromisos." },
     ],
   },
   {
     label: "PROCESOS",
     items: [
-      { to: "/procesos", icon: FileText, label: "Procesos" },
-      { to: "/procesos/new", icon: Plus, label: "Crear Proceso" },
-      { to: "/projects", icon: FolderKanban, label: "Proyectos" },
+      { to: "/procesos", icon: FileText, label: "Procesos", description: "Todos los procesos en una lista, con filtros por estado, avance, vencimiento, organismo y proyecto." },
+      { to: "/procesos/new", icon: Plus, label: "Crear Proceso", description: "Crea un proceso nuevo indicando su tipo, proyecto y responsable." },
+      { to: "/projects", icon: FolderKanban, label: "Proyectos", description: "Cada obra con su cadena de procesos, su perfil y sus requisitos y documentos." },
     ],
   },
   {
@@ -52,7 +54,7 @@ const navSections: NavSection[] = [
 ];
 
 const baseBottomItems: NavItem[] = [
-  { to: "/profile", icon: UserCog, label: "Mi perfil" },
+  { to: "/profile", icon: UserCog, label: "Mi perfil", description: "Tus datos, tu cargo y tus preferencias de notificación." },
 ];
 
 export default function AppSidebar() {
@@ -80,14 +82,14 @@ export default function AppSidebar() {
   const { data: isPlatformAdmin = false } = usePlatformAdmin();
   const sections: NavSection[] = navSections.map((s) =>
     s.label === "MÓDULOS" && showDomTemplate
-      ? { ...s, items: [...s.items, { to: "/plantilla-dom", icon: ClipboardList, label: "Plantilla Permisos DOM" }] }
+      ? { ...s, items: [...s.items, { to: "/plantilla-dom", icon: ClipboardList, label: "Plantilla Permisos DOM", description: "Referencia del flujo de permisos DOM: actividades por etapa y reglas de negocio." }] }
       : s,
   ).filter((s) => s.items.length > 0);
 
   const bottomItems: NavItem[] = [
     ...baseBottomItems,
-    ...(user?.role === "admin" ? [{ to: "/admin", icon: Shield, label: "Administración" }] : []),
-    ...(isPlatformAdmin ? [{ to: "/catalogo-legal", icon: Upload, label: "Centro de carga" }] : []),
+    ...(user?.role === "admin" ? [{ to: "/admin", icon: Shield, label: "Administración", description: "Usuarios, roles, cargos y configuración de la organización." }] : []),
+    ...(isPlatformAdmin ? [{ to: "/catalogo-legal", icon: Upload, label: "Centro de carga", description: "Importa el catálogo legal, exigencias municipales y requisitos desde CSV o Excel." }] : []),
   ];
 
   // Prefijo del tenant: los usuarios de un tenant distinto de "default" navegan bajo /t/<slug>
@@ -103,7 +105,7 @@ export default function AppSidebar() {
     const isAlerts = item.to === "/alerts";
     const badgeCount = isAlerts ? totalAlerts : 0;
     const badgeIsCritical = isAlerts && criticalCount > 0;
-    return (
+    const link = (
       <Link
         key={item.to}
         to={to}
@@ -137,6 +139,29 @@ export default function AppSidebar() {
           </span>
         )}
       </Link>
+    );
+
+    // Sin tooltip en móvil: la barra ya se muestra colapsada y sin espacio lateral
+    if (isMobile) return link;
+
+    return (
+      <Tooltip key={item.to} delayDuration={300}>
+        <TooltipTrigger asChild>{link}</TooltipTrigger>
+        <TooltipContent
+          side="right"
+          sideOffset={12}
+          className="max-w-[260px] text-left leading-snug"
+        >
+          {collapsed ? (
+            <>
+              <span className="block font-semibold">{item.label}</span>
+              <span className="block text-popover-foreground">{item.description}</span>
+            </>
+          ) : (
+            <span className="block">{item.description}</span>
+          )}
+        </TooltipContent>
+      </Tooltip>
     );
   };
 
